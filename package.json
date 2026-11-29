@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "nuxt build",
-    "dev": "nuxt dev --host --port 3000",
+    "dev": "nuxt dev --port 3000 --host 0.0.0.0",
     "dev:clean": "npx rimraf .nuxt/cache && nuxt dev --host --port 3000",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
