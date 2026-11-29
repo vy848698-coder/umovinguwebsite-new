@@ -87,7 +87,7 @@
                   <polyline points="22,6 12,13 2,6" />
                 </svg>
               </span>
-              <input v-model="form.email" type="email" placeholder="you@example.com" class="form-input with-icon" autocomplete="email" />
+              <input ref="emailInput" v-model="form.email" type="email" placeholder="you@example.com" class="form-input with-icon" autocomplete="email" />
             </div>
           </div>
 
@@ -204,7 +204,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useAuth } from '~/composables/useAuth'
 import { useSession } from '~/composables/useSession'
 import { toTitleCase } from '~/utils/form-helpres'
@@ -212,6 +212,7 @@ import PhoneInput from '~/components/form/PhoneInput.vue'
 import PropertySearchInput from '~/components/property/PropertySearchInput.vue'
 import TermsModal from '~/components/modals/TermsModal.vue'
 import OPIcon from '~/components/ui/OPIcon.vue'
+import { SIGNUP_DRAFT_KEY } from '~/composables/useVerificationCode'
 
 definePageMeta({
   title: 'Create Account - UmovingU',
@@ -276,6 +277,51 @@ const editAddress = () => {
   form.postcode = ''
 }
 
+// "Edit email" on the code page brings the customer back here. Keep what they
+// already typed for this tab so only the email needs fixing. The password is
+// deliberately never stored; it is retyped. Cleared once the account exists
+// (useVerificationCode).
+const emailInput = ref<HTMLInputElement | null>(null)
+
+const saveDraft = (cleanEmail: string) => {
+  try {
+    sessionStorage.setItem(SIGNUP_DRAFT_KEY, JSON.stringify({
+      fullName: form.fullName,
+      email: cleanEmail,
+      mobile: form.mobile,
+      postcode: form.postcode,
+      marketingOptIn: form.marketingOptIn,
+      selectedAddress: selectedAddress.value,
+    }))
+  } catch {
+    // Storage blocked (private mode): the form just starts empty, as before.
+  }
+}
+
+onMounted(async () => {
+  let draft: any = null
+  try {
+    draft = JSON.parse(sessionStorage.getItem(SIGNUP_DRAFT_KEY) || 'null')
+  } catch {
+    draft = null
+  }
+  if (!draft || typeof draft !== 'object') return
+
+  form.fullName = draft.fullName ?? ''
+  // An invite link's address wins over a saved one.
+  if (typeof route.query.email !== 'string') form.email = draft.email ?? ''
+  form.mobile = draft.mobile ?? ''
+  form.postcode = draft.postcode ?? ''
+  form.marketingOptIn = !!draft.marketingOptIn
+  selectedAddress.value = draft.selectedAddress ?? null
+
+  if (route.query.edit === 'email') {
+    await nextTick()
+    emailInput.value?.focus()
+    emailInput.value?.select()
+  }
+})
+
 const parseApiError = (err: any): string => {
   const msg = err?.data?.message
   if (Array.isArray(msg)) return msg.join('. ')
@@ -331,6 +377,7 @@ const handleSubmit = async () => {
     email.value = cleanEmail
     if (typeof sessionStorage !== 'undefined') {
       sessionStorage.setItem('umu-pending-email', cleanEmail)
+      saveDraft(cleanEmail)
     }
 
     await requestOtp(cleanEmail)
