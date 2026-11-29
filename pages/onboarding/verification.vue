@@ -13,7 +13,7 @@
         <h1 class="otp-headline">Check your email.</h1>
         <p class="otp-sub">We've sent a six-digit code to your inbox.</p>
         <img
-          src="/op-icons/onboarding/email.png"
+          src="/email_verification.png"
           alt=""
           class="otp-illus-img"
         />
@@ -134,13 +134,28 @@ definePageMeta({
   color: #6b6783;
   max-width: 34ch;
 }
+/* The full envelope artwork (the old op-icons/onboarding/email.png was cut
+   off on the right in the file itself). It sits on an opaque white square
+   with ~14% empty space each side, so the margins pull that space back in,
+   multiply drops the white into the panel, and the mask fades out the faint
+   teal glow's hard edge over a wide band so it melts into the panel
+   (envelope and sparks sit within x 14-86%, y 14-76%). */
 .otp-illus-img {
-  width: 100%;
-  max-width: 300px;
+  --illus-w: 340px;
+  width: min(100%, var(--illus-w));
   height: auto;
   display: block;
-  margin: 36px auto 0;
+  margin: calc(36px - var(--illus-w) * 0.14) auto calc(var(--illus-w) * -0.12);
   object-fit: contain;
+  mix-blend-mode: multiply;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 3%, #000 14%, #000 86%, transparent 97%),
+    linear-gradient(to bottom, transparent 4%, #000 14%, #000 76%, transparent 95%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 3%, #000 14%, #000 86%, transparent 97%),
+    linear-gradient(to bottom, transparent 4%, #000 14%, #000 76%, transparent 95%);
+  mask-composite: intersect;
 }
 
 /* ── Right panel ── */
