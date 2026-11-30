@@ -20,21 +20,6 @@
           <button class="uf-cta" type="button" @click="navigateTo('/homescore')">
             Run a HomeScore check
           </button>
-
-          <div class="uf-social">
-            <a class="uf-social-btn" href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 9h3l.4-3H14V4.5c0-.9.3-1.5 1.6-1.5H17V.3C16.7.2 15.8.1 14.7.1 12.3.1 10.7 1.6 10.7 4.2V6H8v3h2.7v9H14z"/></svg>
-            </a>
-            <a class="uf-social-btn" href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="X / Twitter">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 3h3l-6.6 7.5L21.8 21h-6.1l-4.3-5.6L6.4 21H3.3l7.1-8L2.6 3h6.2l3.9 5.1zm-1.1 16h1.7L7.7 4.8H5.9z"/></svg>
-            </a>
-            <a class="uf-social-btn" href="https://linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.94 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM3 8.5h3.8V21H3zM9.5 8.5h3.6v1.7h.05c.5-.9 1.7-1.9 3.6-1.9 3.8 0 4.5 2.5 4.5 5.8V21h-3.8v-5.4c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9V21H9.5z"/></svg>
-            </a>
-            <a class="uf-social-btn" href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg>
-            </a>
-          </div>
         </div>
 
         <!-- Product -->
@@ -195,37 +180,6 @@ defineProps<{ wide?: boolean }>()
 
 .uf-cta:hover::after {
   transform: scaleX(1);
-}
-
-.uf-social {
-  display: flex;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.uf-social-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.66);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
-}
-
-.uf-social-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.uf-social-btn:hover {
-  color: #fff;
-  border-color: var(--teal);
-  background: rgba(0, 161, 154, 0.18);
-  transform: translateY(-2px);
 }
 
 /* ── Link columns ─────────────────────────────────────────────────── */

@@ -1234,30 +1234,6 @@ const howSteps = [
   line-height: 1.6;
 }
 
-.footer-social {
-  display: flex;
-  gap: 10px;
-}
-
-.footer-social button {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: #cbd9ea;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-}
-
-.footer-social button:hover {
-  background: rgba(0, 161, 154, 0.2);
-  color: #fff;
-}
-
 .footer-col h5 {
   margin: 0 0 16px;
   color: #fff;
