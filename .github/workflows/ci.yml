@@ -36,7 +36,12 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # Nuxt 4 (@nuxt/cli, nitro-server, vite-builder) needs Node
+          # ^22.22.3 || ^24.15.0 - on 20, `npm ci`'s `nuxt prepare` fails.
+          # Same fix as umu-website-integration (26e32aa) - Vercel uses its
+          # own newer Node, which is why deploys kept passing even as every
+          # CI build failed since the Nuxt 4 upgrade.
+          node-version: '24'
           cache: 'npm'
 
       - name: install deps
