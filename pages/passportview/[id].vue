@@ -247,7 +247,7 @@
         >
           <OPIcon name="tabVault" class="pp-subtab-ic" />
           Vault
-          <span v-if="vaultDocCount" class="pp-subtab-badge">{{ vaultDocCount }}</span>
+          <span v-if="vaultStoredCount" class="pp-subtab-badge">{{ vaultStoredCount }}</span>
         </button>
         <button
           :class="['pp-subtab', activeTab === 'history' ? 'active' : '']"
@@ -555,77 +555,113 @@
       </div>
 
       <!-- Vault tab — documents with per-document access levels -->
+      <!-- Vault tab — rebuilt to match the mobile app's model (client
+           decision, 2026-12-01): a Vault drill-down (Property documents /
+           My private documents / Home records / Shared with me) plus a
+           per-SECTION Public/Private toggle, replacing the old flat
+           per-document accessLevel list that was visible here. The
+           underlying per-document fetch (vaultHomeRecords/vaultPersonalDocs
+           /loadVault, below) is KEPT and still runs - PublishPassportDrawer
+           still needs it for publishedDocuments - it's just no longer what
+           renders in this tab. See pages/vault/ and composables/useVault.ts
+           (ported from umu-mobile-webapp). -->
       <div v-if="activeTab === 'vault'" class="pp-tab-content">
-        <div v-if="vaultLoading" class="pp-empty">
+        <div class="pp-vault-tiles">
+          <NuxtLink :to="`/vault/${route.params.id}`" class="pp-vault-tile">
+            <span class="pp-vault-tile-icon"><img src="/op-icons/investment/house.png" alt="" loading="lazy" /></span>
+            <span class="pp-vault-tile-label">Property documents</span>
+            <span class="pp-vault-tile-sub">Documents related to this property</span>
+          </NuxtLink>
+          <NuxtLink :to="`/vault/${route.params.id}?scope=private`" class="pp-vault-tile">
+            <span class="pp-vault-tile-icon"><img src="/op-icons/investment/padlock.png" alt="" loading="lazy" /></span>
+            <span class="pp-vault-tile-label">My private documents</span>
+            <span class="pp-vault-tile-sub">Personal documents, visible only to you</span>
+          </NuxtLink>
+          <NuxtLink :to="`/vault/${route.params.id}?scope=records`" class="pp-vault-tile">
+            <span class="pp-vault-tile-icon"><img src="/op-icons/misc/fileCabinet.png" alt="" loading="lazy" /></span>
+            <span class="pp-vault-tile-label">Home records</span>
+            <span class="pp-vault-tile-sub">Files you've uploaded while answering questions</span>
+          </NuxtLink>
+        </div>
+        <NuxtLink :to="`/vault/${route.params.id}?scope=shared`" class="pp-vault-shared-row">
+          <span class="pp-vault-tile-icon"><img src="/op-icons/profile/collaborators.jpeg" alt="" loading="lazy" /></span>
+          <span style="flex:1">Shared with me</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;color:#c1c5d0"><polyline points="9 18 15 12 9 6" /></svg>
+        </NuxtLink>
+
+        <div class="vault-legend-t" style="margin:22px 0 10px">Section visibility</div>
+        <div v-if="vaultSectionsLoading" class="pp-empty">
           <div class="pp-empty-ic"><Icon name="i-lucide-archive" /></div>
           <p>Loading your vault…</p>
         </div>
 
-        <template v-else-if="!vaultHomeRecords.length && !vaultPersonalDocs.length">
+        <template v-else-if="vaultSections.length === 0">
           <div class="pp-empty">
             <div class="pp-empty-ic"><Icon name="i-lucide-archive" /></div>
             <p>Your vault is empty</p>
             <p style="font-size: 11.5px; margin-top: 6px; color: #94a3b8">
-              As you complete sections, the verified documents are stored here,
-              and you choose who can see each one.
+              As you complete sections, your documents are stored here -
+              and you choose which are private and which publish with your
+              passport.
             </p>
           </div>
         </template>
 
         <template v-else>
           <div class="vault-legend">
-            <div class="vault-legend-t">Your documents, your choice</div>
-            <p class="vault-legend-body">
-              Keep documents private in your Vault, share them with selected
-              people, or choose which ones to include when you share or
-              publish your Property Passport. We'll show you exactly who can
-              see each document before you share it.
-            </p>
+            <div class="vault-legend-t">Private or public?</div>
+            <div class="vault-legend-row">
+              <span class="vault-legend-ico private"><img src="/op-icons/investment/padlock.png" alt="" loading="lazy" /></span>
+              <div>
+                <b>Private</b> - only you. Kept out of the passport when you
+                publish - for personal documents you're not required to
+                disclose.
+              </div>
+            </div>
+            <div class="vault-legend-row">
+              <span class="vault-legend-ico public"><img src="/op-icons/misc/globe.png" alt="" loading="lazy" /></span>
+              <div>
+                <b>Public</b> - published with your passport. Visible to
+                everyone once you publish (it doesn't go to anyone before
+                then).
+              </div>
+            </div>
           </div>
 
           <div class="vault-count">
-            {{ vaultDocCount }} document{{ vaultDocCount === 1 ? '' : 's' }} stored
+            {{ vaultStoredCount }} section{{ vaultStoredCount === 1 ? '' : 's' }} stored
           </div>
 
-          <template v-if="vaultHomeRecords.length">
-            <div class="vault-group-h">Home records</div>
-            <div
-              v-for="d in vaultHomeRecords"
-              :key="d.id"
-              class="vault-doc-row"
-              @click="openDocAccess(d)"
-            >
-              <div class="vault-doc-ic"><Icon name="i-lucide-file-text" /></div>
-              <div class="vault-doc-info">
-                <div class="vault-doc-name">{{ d.title }}</div>
-                <div class="vault-doc-meta">Added {{ d.uploadedAt }}</div>
+          <div
+            v-for="s in completedVaultSections"
+            :key="s.id"
+            class="vault-row"
+            :class="(s.visibility || 'PUBLIC').toLowerCase()"
+          >
+            <div class="vault-ico"><img :src="sectionIcon(s.key)" alt="" loading="lazy" /></div>
+            <div class="vault-info">
+              <div class="vault-name">{{ s.title }}</div>
+              <div class="vault-vis-meta">
+                {{
+                  s.visibility === 'PRIVATE'
+                    ? 'Completed · Private - only you. Not included when you publish.'
+                    : 'Completed · Public - published with your passport when you go live.'
+                }}
               </div>
-              <span class="vault-doc-badge" :class="accessBadgeClass(d.accessLevel)">
-                {{ accessBadgeLabel(d) }}
-              </span>
-              <Icon name="i-lucide-chevron-right" class="vault-doc-chevron" />
             </div>
-          </template>
-
-          <template v-if="vaultPersonalDocs.length">
-            <div class="vault-group-h">Personal documents</div>
-            <div
-              v-for="d in vaultPersonalDocs"
-              :key="d.id"
-              class="vault-doc-row"
-              @click="openDocAccess(d)"
-            >
-              <div class="vault-doc-ic"><Icon name="i-lucide-file-text" /></div>
-              <div class="vault-doc-info">
-                <div class="vault-doc-name">{{ d.title }}</div>
-                <div class="vault-doc-meta">Added {{ d.uploadedAt }}</div>
-              </div>
-              <span class="vault-doc-badge" :class="accessBadgeClass(d.accessLevel)">
-                {{ accessBadgeLabel(d) }}
-              </span>
-              <Icon name="i-lucide-chevron-right" class="vault-doc-chevron" />
+            <div class="vis-seg">
+              <span
+                class="vis-opt private"
+                :class="{ on: s.visibility === 'PRIVATE' }"
+                @click="setVisibility(s, 'PRIVATE')"
+              ><img src="/op-icons/investment/padlock.png" alt="" class="inline-ic" loading="lazy" /> Private</span>
+              <span
+                class="vis-opt public"
+                :class="{ on: s.visibility !== 'PRIVATE' }"
+                @click="setVisibility(s, 'PUBLIC')"
+              ><img src="/op-icons/misc/globe.png" alt="" class="inline-ic" loading="lazy" /> Public</span>
             </div>
-          </template>
+          </div>
         </template>
         <div style="height: 80px" />
       </div>
@@ -796,14 +832,6 @@
       @removed="handleCollaboratorRemoved"
     />
 
-    <!-- Document access — per-document Private/Selected/Eligible/Published -->
-    <DocumentAccessDrawer
-      v-model:show="docAccessOpen"
-      :doc="activeDoc"
-      :collaborators="collaborators"
-      @changed="loadVault"
-    />
-
     <!-- Your Properties Modal -->
     <YourPropertiesModal
       :show="showPropertiesModal"
@@ -866,7 +894,6 @@ import OPIcon from '~/components/ui/OPIcon.vue'
 import SegmentedSwitch from '@/components/core/SegmentedSwitch.vue'
 import AddCollaboratorModal from '@/components/modals/AddCollaboratorModal.vue'
 import YourPropertiesModal from '@/components/modals/YourPropertiesModal.vue'
-import DocumentAccessDrawer from '~/components/passport/DocumentAccessDrawer.vue'
 import { useVaultDocuments } from '~/composables/useVaultDocuments'
 import OnboardingTour from '~/components/ui/OnboardingTour.vue'
 import PublishPassportDrawer from '~/components/passport/PublishPassportDrawer.vue'
@@ -1237,6 +1264,9 @@ function setTab(tab) {
   }
   if (tab === 'vault' && vaultDocCount.value === 0) {
     loadVault()
+  }
+  if (tab === 'vault' && vaultSections.value.length === 0) {
+    fetchVaultSections()
   }
   if (tab === 'history' && historyEvents.value.length === 0) {
     fetchHistory(true)
@@ -1627,24 +1657,84 @@ async function loadVault() {
   }
 }
 
-function accessBadgeLabel(doc) {
-  switch (doc.accessLevel) {
-    case 'PRIVATE': return 'Private'
-    case 'SELECTED': return `Shared with ${doc.sharedWith?.length || 0}`
-    case 'ELIGIBLE': return 'Included when shared'
-    case 'PUBLISHED': return 'Published'
-    default: return 'Private'
+// Per-SECTION Public/Private visibility, ported verbatim from
+// umu-mobile-webapp/pages/passportview/[id].vue (client decision,
+// 2026-12-01) - this is what actually renders in the Vault tab now; the
+// vaultHomeRecords/vaultPersonalDocs state above keeps running
+// unchanged purely to feed PublishPassportDrawer's publishedDocuments.
+const vaultSections = ref([])
+const vaultSectionsLoading = ref(false)
+const completedVaultSections = computed(() =>
+  vaultSections.value.filter((s) => s.status === 'COMPLETED'),
+)
+const vaultStoredCount = computed(() => completedVaultSections.value.length)
+
+async function fetchVaultSections() {
+  const token = typeof window !== 'undefined' ? getToken() : null
+  if (!token) return
+  vaultSectionsLoading.value = true
+  try {
+    const data = await $fetch(
+      `${config.public.apiBase}/passport/${route.params.id}/vault`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    )
+    vaultSections.value = data.sections ?? []
+  } catch (e) {
+    console.error('Failed to load vault sections', e)
+  } finally {
+    vaultSectionsLoading.value = false
   }
 }
-function accessBadgeClass(level) {
-  return `badge-${(level || 'PRIVATE').toLowerCase()}`
+
+async function setVisibility(section, visibility) {
+  const current = section.visibility || 'PUBLIC'
+  if (current === visibility) return
+  const prev = current
+  section.visibility = visibility
+  const token = typeof window !== 'undefined' ? getToken() : null
+  if (!token) return
+  try {
+    await $fetch(
+      `${config.public.apiBase}/passport/section/${section.id}/visibility`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: { visibility },
+      },
+    )
+  } catch (e) {
+    console.error('Failed to update section visibility', e)
+    section.visibility = prev
+  }
 }
 
-const docAccessOpen = ref(false)
-const activeDoc = ref(null)
-function openDocAccess(doc) {
-  activeDoc.value = doc
-  docAccessOpen.value = true
+// Paths point at this repo's own section-illustration set
+// (public/passport-seller-and-buyer-icon/), matching OPIcon.vue's own map.
+function sectionIcon(key) {
+  const map = {
+    ownership_profile: '/passport-seller-and-buyer-icon/ownerShipProfile.png',
+    boundaries: '/passport-seller-and-buyer-icon/boundaries.png',
+    disputes_complaints: '/passport-seller-and-buyer-icon/disputesAndComplaints.png',
+    notices_proposals: '/passport-seller-and-buyer-icon/noticesAndProposals.png',
+    alterations: '/passport-seller-and-buyer-icon/alterationsAndPlanning.png',
+    guarantees_warranties: '/passport-seller-and-buyer-icon/gurantessAndWarranties.png',
+    insurance: '/passport-seller-and-buyer-icon/insurance.png',
+    environmental: '/passport-seller-and-buyer-icon/environmental.png',
+    rights: '/passport-seller-and-buyer-icon/rightsAndInformalArrangements.png',
+    parking: '/passport-seller-and-buyer-icon/parkings.png',
+    other_charges: '/passport-seller-and-buyer-icon/otherCharges.png',
+    occupiers: '/passport-seller-and-buyer-icon/occupiers.png',
+    services: '/passport-seller-and-buyer-icon/services.png',
+    energy_epc: '/passport-seller-and-buyer-icon/lightning.png',
+    transaction_info: '/passport-seller-and-buyer-icon/transactionInformation.png',
+    fixtures_fittings: '/passport-seller-and-buyer-icon/fixturesAndFittings.png',
+    leasehold_info: '/op-icons/passportview/leasehold.svg',
+    title_deeds: '/passport-seller-and-buyer-icon/titleDeedsAndPlan.png',
+  }
+  return map[key] || '/passport-seller-and-buyer-icon/titleDeedsAndPlan.png'
 }
 
 // ── History ────────────────────────────────────────────────────
@@ -3662,6 +3752,57 @@ const groupedHistory = computed(() => {
 .vault-legend-t { font-size: 14px; font-weight: 800; color: #231d45; margin-bottom: 6px; }
 .vault-legend-body { font-size: 12px; font-weight: 500; color: #6b7089; line-height: 1.5; margin: 0; }
 .vault-count { padding: 6px 0 4px; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #6b7089; }
+.pp-vault-tiles { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin-bottom: 10px; }
+.pp-vault-tile {
+  flex: 1 1 calc(50% - 5px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #f0f2f5;
+  border-radius: 14px;
+  text-decoration: none;
+}
+.pp-vault-tile-icon { display: inline-flex; width: 28px; height: 28px; }
+.pp-vault-tile-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pp-vault-tile-label { font-size: 0.8125rem; font-weight: 700; color: #231d45; }
+.pp-vault-tile-sub { font-size: 0.6875rem; color: #6b7089; line-height: 1.4; }
+.pp-vault-shared-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 14px;
+  background: #fff;
+  border: 1px solid #f0f2f5;
+  border-radius: 14px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #231d45;
+  text-decoration: none;
+}
+.vault-legend-row { display: flex; align-items: flex-start; gap: 9px; font-size: 0.6875rem; font-weight: 600; color: #6b7089; line-height: 1.45; }
+.vault-legend-row + .vault-legend-row { margin-top: 7px; }
+.vault-legend-ico { width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.6875rem; color: #fff; flex-shrink: 0; overflow: hidden; }
+.vault-legend-ico img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.vault-legend-ico.private { background: #6b7089; }
+.vault-legend-ico.public { background: #00a19a; }
+.vault-legend-row b { color: #231d45; font-weight: 800; }
+.vault-row { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 10px; padding: 14px; background: #fff; border: 1px solid #e4e5ed; border-radius: 14px; box-shadow: 0 2px 8px rgba(35, 29, 69, 0.05); }
+.vault-ico { width: 40px; height: 40px; border-radius: 11px; background: #e5f4f2; color: #008a84; display: flex; align-items: center; justify-content: center; font-size: 1.125rem; flex-shrink: 0; overflow: hidden; }
+.vault-ico img { width: 26px; height: 26px; object-fit: contain; display: block; }
+.vault-info { flex: 1; min-width: 0; }
+.vault-name { font-size: 0.875rem; font-weight: 800; color: #231d45; }
+.vault-vis-meta { font-size: 0.6563rem; font-weight: 700; margin-top: 3px; line-height: 1.35; }
+.vault-row.public .vault-vis-meta { color: #008a84; }
+.vault-row.private .vault-vis-meta { color: #6b7089; }
+.vis-seg { display: flex; gap: 2px; background: #f5f6fa; border: 1px solid #e4e5ed; border-radius: 100px; padding: 3px; flex-shrink: 0; align-self: center; }
+.vis-opt { display: flex; align-items: center; gap: 4px; padding: 6px 11px; border-radius: 100px; font-size: 0.6875rem; font-weight: 800; color: #6b7089; cursor: pointer; transition: all 0.12s; }
+.vis-opt:hover { color: #231d45; }
+.vis-opt.on { color: #fff; }
+.vis-opt.on.private { background: #6b7089; }
+.vis-opt.on.public { background: #00a19a; }
+.inline-ic { width: 12px; height: 12px; object-fit: contain; vertical-align: -1px; display: inline-block; }
 .vault-group-h { margin: 16px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: #9c98ad; }
 .vault-doc-row {
   display: flex;
