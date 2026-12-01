@@ -79,6 +79,21 @@
             </div>
           </div>
 
+          <!-- Delete the whole collection (its passports stay) -->
+          <button
+            v-if="collection"
+            class="cdm-delete-coll"
+            type="button"
+            @click="$emit('delete', { ...collection, items: localItems })"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6M14 11v6" />
+            </svg>
+            Delete collection
+          </button>
+
           <!-- Close -->
           <div class="cdm-close-wrap">
             <button class="cdm-close-btn" @click="$emit('close')">
@@ -103,7 +118,7 @@ const props = defineProps({
   uncollectedPassports: { type: Array, default: () => [] },
 })
 
-const emit = defineEmits(['close', 'navigate', 'updated'])
+const emit = defineEmits(['close', 'navigate', 'updated', 'delete'])
 
 const config = useRuntimeConfig()
 const removing = ref(null)
@@ -334,6 +349,28 @@ const addPassport = async (passport) => {
   height: 1px;
   background: #e0e0e5;
   margin: 12px 0;
+}
+
+.cdm-delete-coll {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 9px 14px;
+  border: 1px solid #ffd6d3;
+  border-radius: 10px;
+  background: #fff5f5;
+  color: #e53e3e;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.cdm-delete-coll:hover {
+  background: #ffe9e7;
+  border-color: #ffbdb8;
 }
 
 .cdm-close-wrap {
