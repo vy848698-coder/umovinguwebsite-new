@@ -797,14 +797,31 @@
           </template>
           <template v-else-if="historyDrawerEvent">
             <div class="hist-row"><span>Section</span><b>{{ formatSectionLabel(historyDrawerEvent.sectionId) }}</b></div>
-            <div v-if="historyDrawerEvent.beforeRef !== undefined" class="hist-record">
-              <small>PREVIOUS</small>
-              <strong>{{ formatRef(historyDrawerEvent.beforeRef) }}</strong>
-            </div>
-            <div class="hist-record">
-              <small>{{ historyDrawerEvent.afterRef ? 'NEW' : 'VALUE' }}</small>
-              <strong>{{ formatRef(historyDrawerEvent.afterRef) }}</strong>
-            </div>
+
+            <template v-if="historyDrawerEvent.eventType === 'COLLABORATOR_SCOPE_CHANGED' || historyDrawerEvent.eventType === 'COLLABORATOR_INVITE_SENT'">
+              <div v-if="historyDrawerEvent.beforeRef !== undefined" class="hist-record">
+                <small>PREVIOUS</small>
+                <div v-for="row in formatObjectRef(historyDrawerEvent.eventType, historyDrawerEvent.beforeRef)" :key="row.label" class="hist-scope-row">
+                  <span>{{ row.label }}</span><b>{{ row.value }}</b>
+                </div>
+              </div>
+              <div class="hist-record">
+                <small>NEW</small>
+                <div v-for="row in formatObjectRef(historyDrawerEvent.eventType, historyDrawerEvent.afterRef)" :key="row.label" class="hist-scope-row">
+                  <span>{{ row.label }}</span><b>{{ row.value }}</b>
+                </div>
+              </div>
+            </template>
+            <template v-else>
+              <div v-if="historyDrawerEvent.beforeRef !== undefined" class="hist-record">
+                <small>PREVIOUS</small>
+                <strong>{{ formatRef(historyDrawerEvent.beforeRef) }}</strong>
+              </div>
+              <div class="hist-record">
+                <small>{{ historyDrawerEvent.afterRef ? 'NEW' : 'VALUE' }}</small>
+                <strong>{{ formatRef(historyDrawerEvent.afterRef) }}</strong>
+              </div>
+            </template>
             <div class="hist-row"><span>Changed by</span><b>{{ eventDisplay(historyDrawerEvent).actorLabel }}</b></div>
             <div class="hist-row"><span>Source</span><b>{{ historyDrawerEvent.sourceType || 'System' }}</b></div>
             <div class="hist-row"><span>Who can see this</span><b>Private passport</b></div>
@@ -1929,6 +1946,7 @@ const EVENT_DISPLAY = {
   ACTION_REOPENED: { title: 'Action reopened', icon: 'i-lucide-circle-alert', dotClass: 'gold', isAction: true },
   ACTION_ADDRESSED: { title: 'Action marked as addressed', icon: 'i-lucide-check', dotClass: '', isAction: true },
   COLLABORATOR_INVITED: { title: 'Collaborator invited', icon: 'i-lucide-user', dotClass: 'navy' },
+  COLLABORATOR_INVITE_SENT: { title: 'Collaborator invite sent', icon: 'i-lucide-user', dotClass: 'navy' },
   COLLABORATOR_REMOVED: { title: 'Collaborator removed', icon: 'i-lucide-user', dotClass: 'navy' },
   COLLABORATOR_SCOPE_CHANGED: { title: 'Collaborator access changed', icon: 'i-lucide-user', dotClass: 'navy' },
   SHARE_LINK_CREATED: { title: 'Share link created', icon: 'i-lucide-link', dotClass: 'navy' },
@@ -1972,6 +1990,56 @@ function formatRef(ref) {
     return typeof val === 'string' ? val : JSON.stringify(val)
   }
   return String(ref)
+}
+
+const SCOPE_PERMISSION_LABEL = {
+  view: 'View only',
+  view_add: 'View & add information',
+  view_add_update_own: 'View, add & update own information',
+}
+
+function formatScopeRef(ref) {
+  if (!ref || typeof ref !== 'object') {
+    return [{ label: 'Value', value: formatRef(ref) }]
+  }
+  const sections = !ref.sectionKeys
+    ? 'Entire passport'
+    : Array.isArray(ref.sectionKeys)
+      ? `${ref.sectionKeys.length} section${ref.sectionKeys.length === 1 ? '' : 's'}`
+      : 'Entire passport'
+  const rows = [
+    { label: 'Role', value: ref.role || 'Not specified' },
+    { label: 'Permission', value: SCOPE_PERMISSION_LABEL[ref.permission] || ref.permission || '—' },
+    { label: 'Sections', value: sections },
+  ]
+  if (ref.taskKeys && typeof ref.taskKeys === 'object') {
+    const taskCount = Object.values(ref.taskKeys).reduce(
+      (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+      0,
+    )
+    rows.push({ label: 'Items narrowed', value: `${taskCount} item${taskCount === 1 ? '' : 's'}` })
+  }
+  rows.push(
+    { label: 'Passport history', value: ref.historyAccess ? 'Can view' : 'No access' },
+    { label: 'Access', value: ref.expiresAt ? `Until ${new Date(ref.expiresAt).toLocaleDateString()}` : 'Until removed' },
+  )
+  return rows
+}
+
+function formatInviteRef(ref) {
+  if (!ref || typeof ref !== 'object') {
+    return [{ label: 'Value', value: formatRef(ref) }]
+  }
+  return [
+    { label: 'Email', value: ref.email || '—' },
+    { label: 'Role', value: ref.role || 'Not specified' },
+  ]
+}
+
+function formatObjectRef(eventType, ref) {
+  if (eventType === 'COLLABORATOR_SCOPE_CHANGED') return formatScopeRef(ref)
+  if (eventType === 'COLLABORATOR_INVITE_SENT') return formatInviteRef(ref)
+  return []
 }
 
 function formatHistoryTime(iso) {
@@ -3917,6 +3985,8 @@ const groupedHistory = computed(() => {
 .hist-record strong { color: #231d45; }
 .hist-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e4e5ed; font-size: 12px; }
 .hist-row b { color: #231d45; text-align: right; }
+.hist-scope-row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 11px; }
+.hist-scope-row b { color: #231d45; text-align: right; }
 .hist-steps { border: 1px solid #f0e4ca; background: #fffaf0; border-radius: 10px; padding: 13px 15px; margin: 12px 0; }
 .hist-steps small { display: block; color: #87838f; font-weight: 700; margin-bottom: 8px; font-size: 10px; letter-spacing: 0.4px; }
 .hist-steps label { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; margin: 7px 0; color: #5b5869; }
