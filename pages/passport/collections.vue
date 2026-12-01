@@ -213,6 +213,23 @@
                 </button>
               </div>
 
+              <!-- Passport type chips - only shown when the user has more than
+                   one type (both Seller and Landlord passports). -->
+              <div v-if="typeChips.length > 1" class="coll-cities coll-types">
+                <button
+                  v-for="chip in typeChips"
+                  :key="chip.value"
+                  class="coll-city-chip coll-type-chip"
+                  :class="[`tone-${chip.tone}`, { active: typeFilter === chip.value }]"
+                  :aria-pressed="typeFilter === chip.value"
+                  @click="typeFilter = chip.value"
+                >
+                  <span v-if="chip.value !== 'all'" class="coll-type-dot" />
+                  {{ chip.label }}
+                  <span class="coll-city-num">{{ chip.count }}</span>
+                </button>
+              </div>
+
               <!-- Watching list -->
               <div v-if="watchingList.length > 0" class="watching-section">
                 <div class="watching-header">
@@ -297,6 +314,18 @@
                   </select>
                   <svg class="ppw-sort-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
                 </div>
+                <!-- Create Collection - beside search and sort, the first thing
+                     above the list. Hidden until there are passports to group. -->
+                <button
+                  v-if="!loading && !loadError && hasAnyItems"
+                  class="create-collection-btn"
+                  type="button"
+                  data-tour="create-collection"
+                  @click="showCreateModal = true"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                  Create Collection
+                </button>
               </div>
 
               <!-- Loading -->
@@ -326,6 +355,19 @@
                   </div>
                   <button class="coll-state-btn" @click="router.push('/dashboard')">
                     Go to Explore
+                  </button>
+                </div>
+              </div>
+
+              <!-- Filters / search match nothing -->
+              <div v-else-if="!hasFilteredItems" class="coll-state-wrap">
+                <div class="coll-state-card">
+                  <div class="coll-state-title">No Passports match</div>
+                  <div class="coll-state-sub">
+                    Nothing fits the current search and filters.
+                  </div>
+                  <button class="coll-state-btn" @click="clearFilters">
+                    Clear filters
                   </button>
                 </div>
               </div>
@@ -535,7 +577,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { formatAddressLine, formatPostcodeDisplay } from '~/utils/addressDisplay'
 import CreateCollectionModal from '@/components/modals/CreateCollectionModal.vue'
 import CollectionDetailModal from '@/components/modals/CollectionDetailModal.vue'
@@ -562,6 +604,24 @@ const showDetailModal = ref(false)
 const activeCollection = ref(null)
 const sortMode = ref('recent')
 const cityFilter = ref('all')
+const typeFilter = ref('all')
+
+// A passport's type, normalised. SELLER is the implicit default (also what
+// legacy passports created before the enum existed have), so anything that is
+// not LANDLORD counts as Seller - for the chip counts and the filter alike.
+function passportType(p) {
+  return String(p?.type || '').toUpperCase() === 'LANDLORD' ? 'LANDLORD' : 'SELLER'
+}
+
+function typeMeta(t) {
+  if (t === 'LANDLORD') return { label: 'Landlord', tone: 'landlord' }
+  return { label: 'Seller', tone: 'seller' }
+}
+
+function passportMatchesType(p) {
+  if (typeFilter.value === 'all') return true
+  return passportType(p) === typeFilter.value
+}
 
 // Pull a sensible "place" label from any passport — prefers city, falls
 // back to the postcode area (the letters before the first digit, e.g. "CV5"
@@ -625,9 +685,13 @@ const filteredCollections = computed(() => {
   let list = Array.isArray(collections.value) ? [...collections.value] : []
   const q = query.value.trim().toLowerCase()
   if (q) list = list.filter((c) => (c?.name || '').toLowerCase().includes(q))
-  if (cityFilter.value !== 'all') {
+  // A collection is shown when at least one passport in it passes BOTH
+  // filters (same passport, not one matching city and another matching type).
+  if (cityFilter.value !== 'all' || typeFilter.value !== 'all') {
     list = list.filter((c) =>
-      (c.items ?? []).some((it) => passportMatchesCity(it.passport)),
+      (c.items ?? []).some(
+        (it) => passportMatchesCity(it.passport) && passportMatchesType(it.passport),
+      ),
     )
   }
   return list
@@ -646,8 +710,21 @@ const filteredPassports = computed(() => {
   if (cityFilter.value !== 'all') {
     list = list.filter(passportMatchesCity)
   }
+  if (typeFilter.value !== 'all') {
+    list = list.filter(passportMatchesType)
+  }
   return applySort(list)
 })
+
+const hasFilteredItems = computed(
+  () => filteredCollections.value.length > 0 || filteredPassports.value.length > 0,
+)
+
+function clearFilters() {
+  query.value = ''
+  cityFilter.value = 'all'
+  typeFilter.value = 'all'
+}
 
 const hasAnyItems = computed(() => {
   const inCollections = Array.isArray(collections.value)
@@ -678,6 +755,25 @@ const cityChips = computed(() => {
   ]
 })
 
+// Same idea for passport type (Seller / Landlord). The row only renders when
+// at least two types are present - a user with only Seller passports doesn't
+// need a "Seller only" filter.
+const typeChips = computed(() => {
+  const counts = new Map()
+  for (const p of allPassports.value) {
+    const t = passportType(p)
+    counts.set(t, (counts.get(t) || 0) + 1)
+  }
+  if (counts.size <= 1) return []
+  const types = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([value, count]) => ({ value, ...typeMeta(value), count }))
+  return [
+    { value: 'all', label: 'All types', tone: 'all', count: allPassports.value.length },
+    ...types,
+  ]
+})
+
 // ── Hero stats ──────────────────────────────────────────────────────
 const allPassports = computed(() => {
   const inCols =
@@ -686,6 +782,18 @@ const allPassports = computed(() => {
   return [...inCols, ...(uncollectedPassports.value ?? [])]
 })
 const totalPassports = computed(() => allPassports.value.length)
+
+// If the selected chip disappears (e.g. its last passport was deleted), fall
+// back to "All" rather than leaving an invisible filter hiding everything.
+// Declared after allPassports: watch() reads its source straight away.
+watch(cityChips, (chips) => {
+  if (!chips.some((c) => c.value === cityFilter.value)) cityFilter.value = 'all'
+})
+watch(typeChips, (chips) => {
+  if (typeFilter.value !== 'all' && !chips.some((c) => c.value === typeFilter.value)) {
+    typeFilter.value = 'all'
+  }
+})
 
 const documentsSecured = computed(() => {
   return allPassports.value.reduce((sum, p) => {
@@ -2123,6 +2231,65 @@ const executeDelete = async () => {
 .coll-city-chip.active .coll-city-num {
   background: rgba(255, 255, 255, 0.22);
   color: #fff;
+}
+
+/* Passport-type chips - second filter row, a type-coloured dot per chip. */
+.coll-type-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  flex-shrink: 0;
+}
+.coll-type-chip.tone-landlord .coll-type-dot {
+  background: #f0a020;
+}
+.coll-type-chip.tone-landlord:hover {
+  border-color: #f6d9a6;
+  color: #b8730c;
+}
+.coll-type-chip.tone-landlord.active {
+  background: #f0a020;
+  border-color: #f0a020;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(240, 160, 32, 0.32);
+}
+.coll-type-chip.tone-landlord.active .coll-city-num {
+  background: rgba(255, 255, 255, 0.25);
+}
+.coll-type-chip.active .coll-type-dot {
+  background: #fff;
+}
+
+/* Create Collection - third control in the search/sort row. Same 50px height
+   and 14px corners as its neighbours, filled teal so it reads as the action. */
+.create-collection-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 18px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--teal);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 10px 22px rgba(0, 161, 154, 0.26);
+  transition: background 0.15s, transform 0.15s;
+}
+.create-collection-btn:hover {
+  background: var(--teal-dark);
+  transform: translateY(-1px);
+}
+.create-collection-btn:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
 }
 
 /* Watching */
