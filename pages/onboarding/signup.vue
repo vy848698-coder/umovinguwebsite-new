@@ -245,6 +245,9 @@ const isCollaboratorInvite = route.query.ref === 'collaborator-invite'
 if (typeof route.query.email === 'string') {
   form.email = route.query.email
 }
+if (typeof route.query.name === 'string') {
+  form.fullName = route.query.name
+}
 
 const selectedAddress = ref<{ id: number; line1: string; line2: string; postcode?: string } | null>(null)
 
@@ -307,8 +310,8 @@ onMounted(async () => {
   }
   if (!draft || typeof draft !== 'object') return
 
-  form.fullName = draft.fullName ?? ''
-  // An invite link's address wins over a saved one.
+  // An invite link's name/address wins over a saved one.
+  if (typeof route.query.name !== 'string') form.fullName = draft.fullName ?? ''
   if (typeof route.query.email !== 'string') form.email = draft.email ?? ''
   form.mobile = draft.mobile ?? ''
   form.postcode = draft.postcode ?? ''
