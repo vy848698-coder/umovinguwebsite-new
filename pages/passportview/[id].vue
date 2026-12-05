@@ -2893,6 +2893,10 @@ const groupedHistory = computed(() => {
 }
 
 .pp-my-orders-link {
+  /* .steps-list is a 3-column grid; without this the link just filled
+     column 1's cell instead of spanning above the cards, pushing the
+     first real step-card into column 2 and leaving a blank gap. */
+  grid-column: 1 / -1;
   text-align: right;
   margin-bottom: 8px;
 }
