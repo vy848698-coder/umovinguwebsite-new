@@ -297,6 +297,12 @@
 
         <div v-if="viewMode === 'list'" class="steps-list">
           <div
+            v-if="steps.some((s) => s.key === 'searches' || s.key === 'surveys')"
+            class="pp-my-orders-link"
+          >
+            <button type="button" @click="router.push('/service-orders/my')">My searches &amp; surveys orders →</button>
+          </div>
+          <div
             v-for="step in steps"
             :key="step.id"
             class="step-card"
@@ -349,6 +355,17 @@
                 </div>
                 <span class="progress-percentage">{{ step.progress }}%</span>
               </div>
+              <!-- Searches/Surveys ordering (client prototype, 2026-12-05):
+                   lets the owner order a real search/survey instead of only
+                   uploading one they already hold. -->
+              <button
+                v-if="step.key === 'searches' || step.key === 'surveys'"
+                type="button"
+                class="step-order-btn"
+                @click.stop="navigateToServiceOrder(step.key)"
+              >
+                {{ step.key === 'surveys' ? 'Order a survey' : 'Order a search' }}
+              </button>
             </div>
           </div>
         </div>
@@ -1576,6 +1593,10 @@ const getStepPoints = (step) => {
 
 const navigateToStep = (stepId) => {
   router.push(`/passportview/steps/${stepId}?propertyId=${route.params.id}`)
+}
+
+const navigateToServiceOrder = (sectionKey) => {
+  router.push(`/service-orders/${sectionKey}/${route.params.id}`)
 }
 
 // "How would you like to create your Seller Passport?" card.
@@ -2869,6 +2890,30 @@ const groupedHistory = computed(() => {
   gap: 12px;
   margin-top: auto;
   padding-top: 14px;
+}
+
+.pp-my-orders-link {
+  text-align: right;
+  margin-bottom: 8px;
+}
+.pp-my-orders-link button {
+  background: none;
+  border: none;
+  color: #00726c;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.step-order-btn {
+  margin-top: 10px;
+  padding: 8px 14px;
+  background: #fff;
+  border: 1.5px solid #00a19a;
+  color: #00726c;
+  font-weight: 700;
+  font-size: 12px;
+  border-radius: 999px;
+  cursor: pointer;
 }
 
 .progress-bar.small {
