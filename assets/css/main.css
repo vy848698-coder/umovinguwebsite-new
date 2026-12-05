@@ -189,4 +189,12 @@ html {
       background: #f0f0f8;
     }
   }
+  /* Tailwind preflight sets img { display: block }, which breaks every
+     question card's "<img class="help-icon-img"> What is this?" help-title
+     onto two lines instead of one. Scoped per-component overrides would need
+     touching several components; this single global rule fixes all of them. */
+  .help-icon-img {
+    display: inline-block;
+  }
+
 }
