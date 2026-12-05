@@ -109,6 +109,10 @@ const iconMap: Record<string, string> = {
   leasehold: '/op-icons/passportview/leasehold.svg',
   titleDeedsAndPlan: '/passport-seller-and-buyer-icon/titleDeedsAndPlan.png',
   searches: '/passport-seller-and-buyer-icon/searches.png',
+  // Generated via umu-mobile-webapp's scripts/generate-icons.py (surveys
+  // entry), then copied here - falls back to /op-icons/default.svg until
+  // public/passport-seller-and-buyer-icon/surveys.png exists.
+  surveys: '/passport-seller-and-buyer-icon/surveys.png',
   info: '/op-icons/passportview/steps/info.svg',
   playIcon: '/op-icons/passportview/steps/play-icon.svg',
   rewardBox: '/op-icons/passportview/steps/rewardBox.svg',
