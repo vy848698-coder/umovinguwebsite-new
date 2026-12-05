@@ -229,6 +229,14 @@
             <div class="qtip-body">
               <strong>What is this?</strong>
               <p>{{ tipBody }}</p>
+              <button
+                v-if="serviceOrderItemId"
+                type="button"
+                class="qtip-order-btn"
+                @click="navigateToServiceOrderForTask"
+              >
+                Ask UMovingU to arrange this instead
+              </button>
             </div>
           </div>
 
@@ -1078,6 +1086,33 @@ const tipBody = computed(() => {
   )
 })
 
+const SERVICE_ORDER_ITEM_BY_TASK_KEY = {
+  home_survey_level1: 'l1',
+  home_survey_level2: 'l2',
+  home_survey_level3: 'l3',
+  specialist_survey: 'special',
+  property_valuation: 'val',
+  flood_search: 'flood',
+  drainage_water_search: 'water',
+  mining_risk_search: 'mining',
+  local_authority_search: 'local',
+  environmental_search: 'env',
+}
+const serviceOrderItemId = computed(() => {
+  const s = currentStep.value
+  const t = currentTask.value
+  if (!s || !t) return null
+  if (s.key !== 'searches' && s.key !== 'surveys') return null
+  return SERVICE_ORDER_ITEM_BY_TASK_KEY[t.key] ?? null
+})
+function navigateToServiceOrderForTask() {
+  const s = currentStep.value
+  const itemId = serviceOrderItemId.value
+  const passportId = String(route.query.propertyId || '')
+  if (!s || !itemId || !passportId) return
+  router.push(`/service-orders/${s.key}/${passportId}?item=${itemId}`)
+}
+
 const remainingQuestions = computed(() => {
   return currentQuestions.value.filter((q) => !q.completed).length
 })
@@ -1823,6 +1858,17 @@ const handleContinue = () => {
   font-weight: 500;
   line-height: 1.5;
   color: #5a5570;
+}
+.qtip-order-btn {
+  margin-top: 8px;
+  padding: 7px 12px;
+  background: #fff;
+  border: 1px solid #00a19a;
+  border-radius: 8px;
+  color: #00726c;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .question-section {
