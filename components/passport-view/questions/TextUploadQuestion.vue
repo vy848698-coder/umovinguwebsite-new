@@ -174,6 +174,14 @@
                   >|</span
                 >
               </p>
+              <button
+                v-if="showOrderCta"
+                type="button"
+                class="order-cta-btn"
+                @click="emit('order-cta')"
+              >
+                Ask UMovingU to arrange this instead
+              </button>
             </div>
           </div>
         </template>
@@ -267,9 +275,13 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  showOrderCta: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['update'])
+const emit = defineEmits(['update', 'order-cta'])
 
 const config = useRuntimeConfig()
 const fileInput = ref(null)
@@ -515,6 +527,18 @@ onMounted(() => {
   font-weight: 500;
   font-size: 14px;
   line-height: 1.6;
+}
+
+.order-cta-btn {
+  margin-top: 10px;
+  padding: 7px 12px;
+  background: #fff;
+  border: 1px solid #00a19a;
+  border-radius: 8px;
+  color: #00857f;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .typing-cursor {

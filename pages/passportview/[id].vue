@@ -355,17 +355,6 @@
                 </div>
                 <span class="progress-percentage">{{ step.progress }}%</span>
               </div>
-              <!-- Searches/Surveys ordering (client prototype, 2026-12-05):
-                   lets the owner order a real search/survey instead of only
-                   uploading one they already hold. -->
-              <button
-                v-if="step.key === 'searches' || step.key === 'surveys'"
-                type="button"
-                class="step-order-btn"
-                @click.stop="navigateToServiceOrder(step.key)"
-              >
-                {{ step.key === 'surveys' ? 'Ask us to arrange a survey' : 'Ask us to arrange a search' }}
-              </button>
             </div>
           </div>
         </div>

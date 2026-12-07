@@ -59,7 +59,10 @@ export function toSentenceCase(input: string | null | undefined): string {
     .map((word, i) => {
       // Acronyms and codes (EPC, TA6, HMLR) stay exactly as written.
       if (/[A-Z]/.test(word) && word.length > 1 && word === word.toUpperCase()) return word
-      const lower = word.toLowerCase()
+      // A task key like "level1" loses its underscore boundary when a
+      // digit directly follows a letter (home_survey_level1) - split it
+      // back apart so "level1" reads as "level 1".
+      const lower = word.toLowerCase().replace(/([a-z])(\d+)$/, '$1 $2')
       return i === 0 ? lower.charAt(0).toUpperCase() + lower.slice(1) : lower
     })
     .join(' ')
