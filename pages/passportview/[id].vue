@@ -21,7 +21,7 @@
             type="button"
             title="Take a quick tour"
             aria-label="Take a quick tour"
-            @click="passportTourRef?.start?.()"
+            @click="openTour"
           >
             ?
           </button>
@@ -904,6 +904,19 @@
       ref="passportTourRef"
       :steps="passportTourSteps"
       storage-key="umu_tour_passportview_v1"
+      :ready="!founderPopupDue && !leavingPage"
+    />
+
+    <!-- Founding Homeowner congrats, shown a beat after landing here from a
+         just-completed claim - see useFounderCelebration. -->
+    <FoundingMemberModal
+      v-if="founderCelebration"
+      v-model="showFounderModal"
+      :number-label="founderCelebration.numberLabel"
+      :passport-path="`/passportview/${route.params.id}`"
+      :certificate-path="founderCelebration.certificatePath"
+      :first-claim="founderCelebration.firstClaim"
+      stay-on-page
     />
 
   </div>
@@ -920,6 +933,7 @@ import AddCollaboratorModal from '@/components/modals/AddCollaboratorModal.vue'
 import YourPropertiesModal from '@/components/modals/YourPropertiesModal.vue'
 import { useVaultDocuments } from '~/composables/useVaultDocuments'
 import OnboardingTour from '~/components/ui/OnboardingTour.vue'
+import FoundingMemberModal from '~/components/claim/FoundingMemberModal.vue'
 import PublishPassportDrawer from '~/components/passport/PublishPassportDrawer.vue'
 import BuyerDetailDrawer from '~/components/passport/BuyerDetailDrawer.vue'
 import BuyerActionDrawer from '~/components/passport/BuyerActionDrawer.vue'
@@ -982,6 +996,44 @@ const { getCollaborators } = usePassportCollaborators()
 const route = useRoute()
 const router = useRouter()
 const config = useRuntimeConfig()
+
+// Founding Homeowner congrats popup, for a claim that just completed and
+// redirected here - see useFounderCelebration.
+const { takePending: takePendingFounderCelebration, peekPending: peekPendingFounderCelebration } = useFounderCelebration()
+const founderCelebration = ref(null)
+const showFounderModal = ref(false)
+
+// The tour and the Founding Homeowner popup must never be open together.
+// True from landing here after a claim until the popup has been closed;
+// the tour's auto-start waits for it. Set during setup, not in onMounted,
+// so it's known before OnboardingTour mounts.
+const founderPopupDue = ref(
+  import.meta.client && peekPendingFounderCelebration(String(route.params.id)),
+)
+let founderPopupTimer
+
+function showFounderPopup() {
+  if (founderPopupDue.value) showFounderModal.value = true
+}
+
+// The "?" button. The tour takes over from an open popup; a popup that
+// hasn't appeared yet waits for the tour to end.
+function openTour() {
+  clearTimeout(founderPopupTimer)
+  showFounderModal.value = false
+  passportTourRef.value?.start?.()
+}
+
+watch(showFounderModal, (open) => {
+  if (!open) founderPopupDue.value = false
+})
+
+// "View certificate now" closes the popup while navigating away; without
+// this the tour would start on the page being left.
+const leavingPage = ref(false)
+onBeforeRouteLeave(() => {
+  leavingPage.value = true
+})
 
 // Sections are seeded by /activate, which the claim flow calls on a
 // best-effort basis. A passport whose activate never landed opens with an
@@ -1099,6 +1151,14 @@ function matchStrokeColor(score) {
 }
 
 onMounted(async () => {
+  // A just-completed claim redirected here with a pending celebration -
+  // show it a beat after landing rather than the instant the page mounts.
+  const pendingFounder = takePendingFounderCelebration(String(route.params.id))
+  if (pendingFounder) {
+    founderCelebration.value = pendingFounder
+    founderPopupTimer = setTimeout(showFounderPopup, 1500)
+  }
+
   // Coming back to this entry: put the user on the screen they left before
   // anything renders; the tab's data loads once the passport is known.
   const saved = ppTrail.savedScreen(route.path)

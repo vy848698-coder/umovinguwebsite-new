@@ -1750,6 +1750,29 @@ async function issuePassport() {
     await activatePassport(claimPassportId.value)
     const passportId = claimPassportId.value
 
+    // Assigns (or reads) the founder number and emails the certificate in the
+    // background, reusing the same endpoint the Certificate page itself calls.
+    // Non-fatal: a failure here shouldn't block the claim that already
+    // succeeded - just skip the celebration and go straight to the passport.
+    try {
+      const details = await $fetch<{
+        founderNumberLabel: string
+        passports: unknown[]
+      }>('/api/certificate/me', {
+        headers: authHeaders(),
+        query: { passportId, format: 'json', email: '1' },
+      })
+      const { setPending: setPendingFounderCelebration } = useFounderCelebration()
+      setPendingFounderCelebration({
+        passportId,
+        numberLabel: details.founderNumberLabel,
+        certificatePath: `/certificate?passportId=${encodeURIComponent(passportId)}`,
+        firstClaim: (details.passports?.length ?? 1) <= 1,
+      })
+    } catch (err) {
+      console.error('[claim] founder certificate details fetch failed:', err)
+    }
+
     // Where to send the user next?
     //
     //   - If a `?next=…` was passed (e.g. they entered the claim chain from

@@ -287,6 +287,12 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
+    // Absolute backend URL for server routes (the certificate). The public
+    // apiBase is the relative '/__backend' proxy path in dev, which server code
+    // can't fetch.
+    backendBase: (process.env.NUXT_PUBLIC_API_BASE || '').startsWith('http')
+      ? process.env.NUXT_PUBLIC_API_BASE
+      : proxyTarget,
     // Public keys (exposed to client-side)
     public: {
       // In dev, default to the same-origin proxy path so browser calls avoid
