@@ -307,6 +307,7 @@
             :key="step.id"
             class="step-card"
             :class="{ 'step-card--done': step.progress >= 100 }"
+            :data-tour-section="step.id"
             @click="navigateToStep(step.id)"
           >
             <div class="step-card-top">
@@ -927,11 +928,12 @@ import AgentEntryCard from '~/components/agent/AgentEntryCard.vue'
 import { umuSectionKeyOf, umuAssistantPath, lastUmuSection } from '~/utils/umuSections'
 import { useAppToast } from '~/composables/useCustomToast'
 import { toSmartTitleCase, toSentenceCase } from '~/utils/titleCase'
+import { sectionTourBody } from '~/utils/passportSectionTourCopy'
 import { usePassportHomeBack, usePassportTrail } from '~/composables/usePassportTrail'
 
 // Guided tour — auto-runs once per browser, replays from the "?" button.
 const passportTourRef = ref(null)
-const passportTourSteps = [
+const passportTourSteps = computed(() => [
   {
     selector: '.pp-hero',
     title: 'Your Property Passport',
@@ -944,8 +946,8 @@ const passportTourSteps = [
   },
   {
     selector: '.pp-hero-actions',
-    title: 'Match buyers or publish',
-    body: 'When you\'re ready, match to verified buyers or publish so anyone can view your verified record.',
+    title: 'Collaborators and visibility',
+    body: 'Invite people to help fill this in, and choose whether your Passport is private or public.',
   },
   {
     selector: '.pp-subtabs',
@@ -957,7 +959,13 @@ const passportTourSteps = [
     title: 'List or Map view',
     body: 'Tap the map view for an isometric tour through every section of your Passport.',
   },
-]
+  // Then one step per section this passport actually has.
+  ...steps.value.map((s) => ({
+    selector: `[data-tour-section="${s.id}"]`,
+    title: toSmartTitleCase(s.title),
+    body: sectionTourBody(s),
+  })),
+])
 import { usePassportRuntime } from '~/composables/usePassportRuntime'
 import { usePassportClaim } from '~/composables/usePassportClaim'
 import { usePassportCollaborators } from '~/composables/usePassportCollaborators'
