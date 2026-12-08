@@ -156,6 +156,23 @@
                 </h3>
                 <p v-if="task.description" class="task-description">{{ task.description }}</p>
 
+                <div class="task-meta">
+                  <span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="11" height="11">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    ~{{ getTaskMinutes(task) }} min
+                  </span>
+                  <span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="11" height="11">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                    </svg>
+                    {{ task.totalQuestions ?? 0 }} {{ (task.totalQuestions ?? 0) === 1 ? 'question' : 'questions' }}
+                  </span>
+                </div>
+
                 <div class="task-progress-row">
                   <span class="task-badge" :class="getTaskStatus(task)">
                     <svg v-if="task.completed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -446,6 +463,13 @@ const getTaskProgress = (task) => {
     return Math.round((task.answeredQuestions / task.totalQuestions) * 100)
   }
   return 0
+}
+
+// Approx minutes to complete — ~1 min per question, minimum 2.
+const getTaskMinutes = (task) => {
+  const q = Number(task?.totalQuestions ?? 0)
+  if (!q) return 2
+  return Math.max(2, Math.round(q * 1))
 }
 
 // ── Navigation ─────────────────────────────────────────────────────────────
@@ -1107,6 +1131,24 @@ const handleViewProfile = () => {
   line-height: 1.5;
   color: #8b8799;
   margin: 0;
+}
+.task-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+}
+.task-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8b8799;
+}
+.task-meta svg {
+  flex-shrink: 0;
+  opacity: 0.8;
 }
 .task-progress-row {
   display: flex;
