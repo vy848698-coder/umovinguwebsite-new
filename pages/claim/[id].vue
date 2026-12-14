@@ -113,7 +113,23 @@
         <div class="cl-tile-grid">
           <div class="cl-tile">
             <div class="cl-tile-l">Tenure</div>
-            <div class="cl-tile-v">{{ tenureDisplay }}</div>
+            <select
+              v-if="!selectedProperty?.tenure"
+              class="cl-tile-select"
+              :disabled="savingSelfDeclare"
+              @change="
+                onSelfDeclare(
+                  'tenure',
+                  ($event.target as HTMLSelectElement).value,
+                )
+              "
+            >
+              <option value="" disabled selected>Select…</option>
+              <option value="Freehold">Freehold</option>
+              <option value="Leasehold">Leasehold</option>
+              <option value="Commonhold">Commonhold</option>
+            </select>
+            <div v-else class="cl-tile-v">{{ tenureDisplay }}</div>
           </div>
           <div class="cl-tile">
             <div class="cl-tile-l">Title number</div>
@@ -121,7 +137,27 @@
           </div>
           <div class="cl-tile">
             <div class="cl-tile-l">Type</div>
-            <div class="cl-tile-v">{{ typeDisplay }}</div>
+            <select
+              v-if="!selectedProperty?.propertyType"
+              class="cl-tile-select"
+              :disabled="savingSelfDeclare"
+              @change="
+                onSelfDeclare(
+                  'propertyType',
+                  ($event.target as HTMLSelectElement).value,
+                )
+              "
+            >
+              <option value="" disabled selected>Select…</option>
+              <option value="Detached">Detached</option>
+              <option value="Semi-Detached">Semi-Detached</option>
+              <option value="Terraced">Terraced</option>
+              <option value="Flat">Flat</option>
+              <option value="Bungalow">Bungalow</option>
+              <option value="Maisonette">Maisonette</option>
+              <option value="Other">Other</option>
+            </select>
+            <div v-else class="cl-tile-v">{{ typeDisplay }}</div>
           </div>
           <div class="cl-tile">
             <div class="cl-tile-l">Registered</div>
@@ -920,6 +956,29 @@ async function loadProperty() {
     }
   } catch {
     // Property not found — remain on search step
+  }
+}
+
+// Manual fallback for when neither EPC nor OS Places has tenure/propertyType
+// for this address (a genuine gap in those registers). Only ever fills a
+// currently-null field on the backend — see self-declare endpoint.
+const savingSelfDeclare = ref(false)
+async function onSelfDeclare(field: 'tenure' | 'propertyType', value: string) {
+  if (!value || !selectedProperty.value?.id) return
+  savingSelfDeclare.value = true
+  try {
+    await $fetch(`${base}/property/${selectedProperty.value.id}/self-declare`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: { [field]: value },
+    })
+    selectedProperty.value = { ...selectedProperty.value, [field]: value }
+  } catch (e: any) {
+    verificationError.value =
+      e?.data?.message ||
+      `Could not save your ${field === 'tenure' ? 'tenure' : 'property type'} selection. Please try again.`
+  } finally {
+    savingSelfDeclare.value = false
   }
 }
 
@@ -2505,6 +2564,20 @@ async function issuePassport() {
   font-size: 13px;
   font-weight: 700;
   color: #231d45;
+}
+.cl-tile-select {
+  font-size: 12px;
+  font-weight: 700;
+  color: #231d45;
+  margin-top: 1px;
+  border: 1.5px solid #00534f;
+  border-radius: 6px;
+  padding: 3px 4px;
+  background: #fff;
+  max-width: 100%;
+}
+.cl-tile-select:disabled {
+  opacity: 0.6;
 }
 
 /* ── Info pale ─────────────────────────────────────── */
