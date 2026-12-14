@@ -1826,7 +1826,7 @@ function sectionIcon(key) {
     energy_epc: '/passport-seller-and-buyer-icon/lightning.png',
     transaction_info: '/passport-seller-and-buyer-icon/transactionInformation.png',
     fixtures_fittings: '/passport-seller-and-buyer-icon/fixturesAndFittings.png',
-    leasehold_info: '/op-icons/passportview/leasehold.svg',
+    leasehold_info: '/op-icons/passportview/leasehold.png',
     title_deeds: '/passport-seller-and-buyer-icon/titleDeedsAndPlan.png',
   }
   return map[key] || '/passport-seller-and-buyer-icon/titleDeedsAndPlan.png'
