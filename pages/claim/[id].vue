@@ -2570,7 +2570,7 @@ async function issuePassport() {
   font-weight: 700;
   color: #231d45;
   margin-top: 1px;
-  border: 1.5px solid #00534f;
+  border: 1.5px solid #00a19a;
   border-radius: 6px;
   padding: 3px 4px;
   background: #fff;
