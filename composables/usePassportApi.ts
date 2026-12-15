@@ -36,6 +36,32 @@ export const usePassportApi = () => {
       body: { value },
     })
 
+  // Tenure-correction flow: previewing/confirming a change to the (locked,
+  // auto-resolved) ownership-type question. preview tells the caller whether
+  // this change will add/remove the Leasehold section before anything is
+  // actually changed; confirm applies it and rebuilds that section.
+  const previewTenureCorrection = (questionId: string, value: string) =>
+    $fetch<{ willAddSection: boolean; willRemoveSection: boolean }>(
+      `${base}/questions/${questionId}/tenure-correction/preview`,
+      {
+        method: 'POST',
+        headers: { ...headers(), 'Content-Type': 'application/json' },
+        body: { value },
+      },
+    )
+
+  const confirmTenureCorrection = (questionId: string, value: string) =>
+    $fetch<{
+      success: boolean
+      sectionAdded: boolean
+      sectionRemoved: boolean
+      updatedSiblings: unknown
+    }>(`${base}/questions/${questionId}/tenure-correction/confirm`, {
+      method: 'POST',
+      headers: { ...headers(), 'Content-Type': 'application/json' },
+      body: { value },
+    })
+
   const completeTask = (taskId: string) =>
     $fetch(`${base}/tasks/${taskId}/complete`, {
       method: 'POST',
@@ -77,6 +103,8 @@ export const usePassportApi = () => {
     getAccess,
     getQuestions,
     answerQuestion,
+    previewTenureCorrection,
+    confirmTenureCorrection,
     completeTask,
     getPropertyImages,
     updatePropertyImages,

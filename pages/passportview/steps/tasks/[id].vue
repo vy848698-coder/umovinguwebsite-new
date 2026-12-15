@@ -273,6 +273,7 @@
                     @update="updateAnswer"
                     @part-ready-to-advance="onPartReadyToAdvance"
                     @order-cta="navigateToServiceOrderForTask"
+                    @corrected="onTenureCorrected"
                   />
                 </div>
                 <component
@@ -296,6 +297,7 @@
                   @update="updateAnswer"
                   @part-ready-to-advance="onPartReadyToAdvance"
                   @order-cta="navigateToServiceOrderForTask"
+                  @corrected="onTenureCorrected"
                 />
 
                 <div v-if="hasAdditionalInfo" class="question-card">
@@ -1389,6 +1391,27 @@ const onPartReadyToAdvance = () => {
 
 const updateAdditionalInfo = (data) => {
   additionalInfoAnswer.value = data
+}
+
+// Fired by ChipsQuestion once a tenure-correction/confirm succeeds. The
+// Leasehold section may have just been added or removed, and this
+// question's own locked/prefill metadata has changed server-side - both
+// heavier, rarer changes than a normal answer save, so refetch rather than
+// patch local state: refresh the passport's section list (sections may
+// have appeared/disappeared) and this task's question list (in case the
+// correction also changed which sibling questions apply).
+const onTenureCorrected = async () => {
+  const passportId = route.query.propertyId
+  try {
+    await loadPassport(passportId)
+  } catch (err) {
+    console.error('[tasks] failed to refresh passport sections after tenure correction', err)
+  }
+  try {
+    await loadSectionQuestions(stepId, taskId)
+  } catch (err) {
+    console.error('[tasks] failed to refresh questions after tenure correction', err)
+  }
 }
 
 const saveAnswer = async () => {
