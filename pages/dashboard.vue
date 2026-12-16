@@ -7,6 +7,12 @@
          page (Claim a property lives in the page head). -->
     <WebTopNav wide>
       <template #actions>
+        <NuxtLink to="/inbox" class="dsh-nav-inbox" aria-label="Inbox">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        </NuxtLink>
+
         <NotificationBell />
 
         <NuxtLink to="/profile" class="dsh-nav-profile" aria-label="Your profile">
@@ -1311,6 +1317,31 @@ onMounted(async () => {
 }
 
 /* ── Navbar actions ────────────────────────────────────────────────── */
+/* Inbox entry point - same bordered-chip treatment as the bell and the
+   profile pill beside it, so the three actions read as one set. This is
+   the general messaging home (passport matches, property enquiries,
+   viewing requests), separate from the bell's notification tray. */
+.dsh-nav-inbox {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid #00a19a;
+  background: #00a19a;
+  color: #fff;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.dsh-nav-inbox svg { width: 20px; height: 20px; }
+.dsh-nav-inbox:hover {
+  background: #018e88;
+  border-color: #018e88;
+  box-shadow: 0 6px 16px rgba(0, 161, 154, 0.3);
+}
+
 /* The bell ships as a bare transparent circle; against the cream navbar it
    needs the same bordered-chip treatment as the profile pill beside it, or
    the two read as unrelated. :deep() because .nb-btn is scoped to the
