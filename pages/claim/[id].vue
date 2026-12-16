@@ -30,21 +30,26 @@
     </header>
 
     <main class="hsw-shell claim-main">
-      <!-- ── Desktop page header (title + progress span the canvas) ── -->
-      <div
-        v-if="!isFullscreenStep"
-        class="claim-head"
-        :class="{ 'claim-head--single': !hasAside }"
-      >
-        <button class="cl-back" @click="onBack" aria-label="Back">‹</button>
-        <div class="claim-head-text">
-          <div class="claim-head-title">{{ topbarTitle }}</div>
-          <div v-if="topbarSub" class="claim-head-sub">{{ topbarSub }}</div>
-        </div>
-        <div class="claim-head-prog">
-          <span :style="{ width: `${progressPct}%` }" />
-        </div>
+      <!-- The title/subtitle/progress header above the step card is removed
+           (matching umu-website-integration's claim/[id].vue) - it
+           duplicated the step card's own heading. The back arrow stays, just
+           without that header block around it, since it's the only way to
+           go back one step rather than exiting the whole flow. -->
+      <div class="cl-back-row">
+        <button class="cl-back" type="button" aria-label="Back" @click="onBack">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
       </div>
+      <ClaimStepTracker :current="claimStage" class="claim-tracker" />
 
       <div
         class="claim-layout"
@@ -905,6 +910,7 @@ import { useRoute, useRouter } from 'vue-router'
 import type { Stripe, StripeCardElement } from '@stripe/stripe-js'
 import PropertySearchInput from '~/components/property/PropertySearchInput.vue'
 import SiteFooter from '~/components/homescore/SiteFooter.vue'
+import ClaimStepTracker from '~/components/claim/ClaimStepTracker.vue'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -1070,25 +1076,25 @@ const showCta = computed(
   () => !['lr-searching', 'lr-failed', 'payment'].includes(step.value),
 )
 
-const stepMeta: Record<
-  ClaimStep,
-  { title: string; sub?: string; pct: number }
-> = {
-  search: { title: 'Find your property', sub: 'Step 1 of 2', pct: 50 },
-  confirm: { title: 'Confirm property', sub: 'Step 2 of 2', pct: 100 },
-  payment: { title: 'Verification fee', pct: 100 },
-  'kyc-explainer': { title: 'Verify identity', sub: 'Step 1 of 4', pct: 25 },
-  'kyc-id': { title: 'Photo ID', sub: 'Step 2 of 4', pct: 50 },
-  'kyc-liveness': { title: 'Liveness check', sub: 'Step 3 of 4', pct: 75 },
-  'kyc-aml': { title: 'AML screening', sub: 'Step 4 of 4', pct: 95 },
-  'kyc-verified': { title: 'Identity verified', pct: 100 },
-  'lr-searching': { title: 'Searching Land Registry', pct: 100 },
-  'lr-found': { title: 'Ownership confirmed', pct: 100 },
-  'lr-failed': { title: 'Ownership not confirmed', pct: 100 },
+// `stage` is the step of the overall journey (utils/claimSteps.ts) each
+// screen belongs to, so the tracker keeps counting from the claim start page
+// instead of restarting per sub-flow (matching
+// umu-website-integration's claim/[id].vue). Stage 4 (the Passport) is the
+// page we hand off to.
+const stageByStep: Record<ClaimStep, number> = {
+  search: 1,
+  confirm: 1,
+  payment: 1,
+  'kyc-explainer': 2,
+  'kyc-id': 2,
+  'kyc-liveness': 2,
+  'kyc-aml': 2,
+  'kyc-verified': 3,
+  'lr-searching': 3,
+  'lr-failed': 3,
+  'lr-found': 4,
 }
-const topbarTitle = computed(() => stepMeta[step.value].title)
-const topbarSub = computed(() => stepMeta[step.value].sub)
-const progressPct = computed(() => stepMeta[step.value].pct)
+const claimStage = computed(() => stageByStep[step.value])
 
 // ── Display fields (from selectedProperty) ─────────────────────
 const tenureDisplay = computed(
@@ -2147,41 +2153,16 @@ async function submitTenureGate() {
   flex-direction: column;
 }
 
-/* Page header — title + progress span the full canvas width */
-.claim-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+/* Journey tracker (matching umu-website-integration's claim/[id].vue) -
+   replaces the old title/subtitle/progress header, which duplicated the
+   step card's own heading. */
+.cl-back-row {
   width: min(100%, 1040px);
-  margin: 0 auto 26px;
+  margin: 0 auto 16px;
 }
-.claim-head-text {
-  min-width: 160px;
-}
-.claim-head-title {
-  font-size: 20px;
-  font-weight: 800;
-  color: #231d45;
-  letter-spacing: -0.01em;
-}
-.claim-head-sub {
-  font-size: 12.5px;
-  color: #6b6783;
-  font-weight: 700;
-  margin-top: 2px;
-}
-.claim-head-prog {
-  flex: 1;
-  height: 6px;
-  background: rgba(219, 231, 245, 0.9);
-  border-radius: 100px;
-  overflow: hidden;
-}
-.claim-head-prog span {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #00a19a, #4dd4ce);
-  transition: width 0.35s ease;
+.claim-tracker {
+  width: min(100%, 1040px);
+  margin: 0 auto 28px;
 }
 
 /* Two-column layout: framed panel + reassurance rail */
@@ -2197,13 +2178,10 @@ async function submitTenureGate() {
   width: min(100%, 640px);
   grid-template-columns: minmax(0, 1fr);
 }
-/* Steps without a side card: one centred column, header to match. */
+/* Steps without a side card: one centred column. */
 .claim-layout--single {
   width: min(100%, 680px);
   grid-template-columns: minmax(0, 1fr);
-}
-.claim-head--single {
-  width: min(100%, 680px);
 }
 
 .claim-panel {
@@ -2348,6 +2326,10 @@ async function submitTenureGate() {
 .cl-back:hover {
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(35, 29, 69, 0.12);
+}
+.cl-back svg {
+  width: 18px;
+  height: 18px;
 }
 .cl-top-text { flex: 1; text-align: center; }
 .cl-top-title {
@@ -3285,14 +3267,6 @@ async function submitTenureGate() {
 }
 
 @media (max-width: 700px) {
-  .claim-head {
-    flex-wrap: wrap;
-  }
-
-  .claim-head-prog {
-    flex-basis: 100%;
-  }
-
   .claim-panel {
     padding: 22px 16px 20px;
     border-radius: 18px;
@@ -3335,14 +3309,6 @@ async function submitTenureGate() {
   }
   .claim-main {
     padding-top: 24px;
-  }
-  .claim-head {
-    gap: 12px;
-    margin-bottom: 18px;
-  }
-  .claim-head-text {
-    min-width: 0;
-    flex: 1;
   }
   .claim-panel {
     padding: 20px 14px 18px;

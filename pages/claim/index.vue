@@ -27,19 +27,13 @@
     </header>
 
     <main class="hsw-shell clw-main">
-      <!-- Page head -->
-      <div class="clw-head">
-        <p class="clw-kicker"><span class="clw-kicker-dot" />Claim your Passport</p>
-        <h1>Claim your Property Passport</h1>
-        <p class="clw-lede">
-          Find your property and we'll verify ownership via HM Land Registry,
-          then your Property Passport is yours to build and share.
-        </p>
-        <div class="clw-progress">
-          <span class="clw-step-pill">Step 1 of 2</span>
-          <div class="clw-prog-strip"><span style="width: 50%" /></div>
-        </div>
-      </div>
+      <!-- The old title/subtitle/progress head block is removed (matching
+           umu-website-integration's claim/index.vue, client feedback,
+           2026-10-01) - go straight into the stepper and the search card. -->
+      <ClaimStepTracker
+        :current="1"
+        class="clw-tracker clw-tracker--centered"
+      />
 
       <div class="clw-layout">
         <!-- Search card -->
@@ -54,12 +48,44 @@
           </p>
 
           <div class="cl-field-wrap">
-            <div class="cl-field-label">Postcode or address</div>
-            <PropertySearchInput
-              placeholder="e.g. SK7 4BL"
-              variant="light"
-              @select="onPropertySelect"
-            />
+            <div class="cl-field-label">
+              {{ selectedProperty ? 'Your property' : 'Postcode or address' }}
+            </div>
+            <template v-if="selectedProperty">
+              <SelectedAddressCard
+                :property="selectedProperty"
+                @change="clearSelection"
+              />
+              <button
+                class="cl-continue"
+                type="button"
+                :disabled="resolving"
+                @click="continueToClaim"
+              >
+                <span v-if="resolving" class="cl-resolving-spinner" />
+                {{ resolving ? 'Opening your property…' : 'Continue with this address' }}
+                <svg
+                  v-if="!resolving"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                  <polyline points="12 5 19 12 12 19" />
+                </svg>
+              </button>
+            </template>
+            <template v-else>
+              <PropertySearchInput
+                placeholder="e.g. SK7 4BL"
+                variant="light"
+                @select="onPropertySelect"
+              />
+              <AddressHelp />
+            </template>
           </div>
 
           <div class="cl-lock-note">
@@ -71,38 +97,23 @@
               encrypted and never sold.
             </div>
           </div>
-
-          <div v-if="resolving" class="cl-resolving">
-            <div class="cl-resolving-spinner" />
-            <div>Taking you to your property…</div>
-          </div>
         </section>
 
-        <!-- What happens next -->
+        <!-- What your Founder status gives you (matching
+             umu-website-integration's claim/index.vue) - replaces the old
+             "What happens next" steps list. -->
         <aside class="clw-aside">
           <div class="clw-aside-card">
-            <h3 class="clw-aside-title">What happens next</h3>
-            <ol class="clw-steps">
-              <li>
-                <span class="clw-step-num">1</span>
+            <h3 class="clw-aside-title">What your Founder status gives you</h3>
+            <ul class="clw-benefits">
+              <li v-for="b in FOUNDER_BENEFITS" :key="b.title">
+                <span class="clw-benefit-ic"><img :src="b.image" alt="" /></span>
                 <div>
-                  <div class="clw-step-h">Find your property</div>
-                  <p>Search your postcode and pick your exact address.</p>
+                  <div class="clw-step-h">{{ b.title }}</div>
+                  <p>{{ b.text }}</p>
                 </div>
               </li>
-              <li>
-                <span class="clw-step-num">2</span>
-                <div>
-                  <div class="clw-step-h">Verify ownership</div>
-                  <p>We securely confirm you're the owner via HM Land Registry.</p>
-                </div>
-              </li>
-            </ol>
-            <div class="clw-trust">
-              <span class="clw-trust-item"><Icon name="i-lucide-lock" />Encrypted</span>
-              <span class="clw-trust-item"><Icon name="i-lucide-landmark" />HM Land Registry</span>
-              <span class="clw-trust-item"><Icon name="i-lucide-ban" />Never sold</span>
-            </div>
+            </ul>
           </div>
         </aside>
       </div>
@@ -117,6 +128,9 @@
 import { ref } from 'vue'
 import PropertySearchInput from '~/components/property/PropertySearchInput.vue'
 import SiteFooter from '~/components/homescore/SiteFooter.vue'
+import ClaimStepTracker from '~/components/claim/ClaimStepTracker.vue'
+import SelectedAddressCard from '~/components/claim/SelectedAddressCard.vue'
+import AddressHelp from '~/components/claim/AddressHelp.vue'
 
 definePageMeta({
   middleware: 'auth',
@@ -125,11 +139,50 @@ definePageMeta({
 
 const router = useRouter()
 const resolving = ref(false)
+const selectedProperty = ref<any>(null)
 
+// "What your Founder status gives you" (matching umu-website-integration's
+// claim/index.vue) - same 3D-render icon style the step tracker above uses
+// (utils/claimSteps.ts), not flat line icons, to match the rest of this page.
+const FOUNDER_BENEFITS = [
+  {
+    image: '/dashboard-art/passportBadge.png',
+    title: 'Your Property Passport, free for life',
+    text: "Build, store and share your home's record. We only pass on third-party costs where they apply.",
+  },
+  {
+    image: '/homescore-icon/wrench.png',
+    title: 'New UMU tools, free for life',
+    text: 'First access to core tools we build together. External costs are separate.',
+  },
+  {
+    image: '/build/people.png',
+    title: 'A real voice',
+    text: 'Vote on priorities and help shape a better way to buy and sell.',
+  },
+  {
+    image: '/op-icons/rewards/stampTool.png',
+    title: 'A permanent Founder Homeowner Number',
+    text: 'Your certificate marks your place among the first million. More to come.',
+  },
+]
+
+// Picking an address shows it back to the user first; the claim itself only
+// starts once they confirm with "Continue" (matching
+// umu-website-integration's claim/index.vue).
 function onPropertySelect(property: any) {
   if (!property?.id) return
+  selectedProperty.value = property
+}
+
+function clearSelection() {
+  selectedProperty.value = null
+}
+
+function continueToClaim() {
+  if (!selectedProperty.value?.id || resolving.value) return
   resolving.value = true
-  router.push(`/claim/${property.id}`)
+  router.push(`/claim/${selectedProperty.value.id}`)
 }
 
 const onBack = useGoBack('/dashboard')
@@ -327,80 +380,58 @@ const onBack = useGoBack('/dashboard')
   padding: 48px 0 60px;
 }
 
-.clw-head {
-  max-width: 720px;
+.clw-tracker {
+  margin-top: 28px;
+  max-width: 560px;
 }
 
-.clw-kicker {
+/* Below the removed title/subtitle/progress head block (matching
+   umu-website-integration's claim/index.vue) - centered across the page
+   instead of left-aligned under a heading, since there's no longer a
+   left-aligned heading block above it. */
+.clw-tracker--centered {
+  max-width: 640px;
+  margin: 32px auto 0;
+}
+
+.cl-continue {
+  width: 100%;
+  margin-top: 14px;
+  height: 52px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 16px;
-  color: #00857f;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.clw-kicker-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 14px;
   background: #00a19a;
-  box-shadow: 0 0 0 4px rgba(0, 161, 154, 0.16);
-}
-
-.clw-head h1 {
-  margin: 0;
-  color: #231d45;
-  font-size: clamp(32px, 4vw, 46px);
-  font-weight: 900;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-}
-
-.clw-lede {
-  margin: 18px 0 0;
-  max-width: 560px;
-  color: #5b6d89;
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.6;
-}
-
-.clw-progress {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 24px;
-  max-width: 420px;
-}
-
-.clw-step-pill {
-  flex-shrink: 0;
-  font-size: 12px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
   font-weight: 800;
-  color: #007e78;
-  background: rgba(0, 161, 154, 0.1);
-  border: 1px solid rgba(0, 161, 154, 0.22);
-  padding: 6px 12px;
-  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(0, 161, 154, 0.26);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
 
-.clw-prog-strip {
-  flex: 1;
-  height: 5px;
-  background: rgba(219, 231, 245, 0.88);
-  border-radius: 100px;
-  overflow: hidden;
+.cl-continue:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #00857f;
 }
 
-.clw-prog-strip span {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #00a19a, #4dd4ce);
-  transition: width 0.3s ease;
+.cl-continue:disabled {
+  opacity: 0.8;
+  cursor: default;
+}
+
+.cl-continue svg {
+  width: 17px;
+  height: 17px;
+}
+
+.cl-continue .cl-resolving-spinner {
+  border-color: rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
 }
 
 /* ── Two-column layout ────────────────────────────────────────────── */
@@ -549,31 +580,34 @@ const onBack = useGoBack('/dashboard')
   letter-spacing: -0.01em;
 }
 
-.clw-steps {
+/* "What your Founder status gives you" (matching
+   umu-website-integration's claim/index.vue) - replaces the old numbered
+   "What happens next" steps list. */
+.clw-benefits {
   list-style: none;
-  margin: 0 0 22px;
+  margin: 0;
   padding: 0;
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 
-.clw-steps li {
+.clw-benefits li {
   display: flex;
   gap: 14px;
   align-items: flex-start;
 }
 
-.clw-step-num {
+.clw-benefit-ic {
   flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+  width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
-  background: linear-gradient(150deg, #e4faf3, #c3f0e3);
-  color: #00857f;
-  font-size: 14px;
-  font-weight: 900;
+}
+.clw-benefit-ic img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
 }
 
 .clw-step-h {
@@ -583,38 +617,11 @@ const onBack = useGoBack('/dashboard')
   margin-bottom: 3px;
 }
 
-.clw-steps p {
+.clw-benefits p {
   margin: 0;
   font-size: 13px;
   color: #6b6783;
   line-height: 1.5;
-}
-
-.clw-trust {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 18px;
-  border-top: 1px solid #eef2f6;
-}
-
-.clw-trust-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #4a5570;
-  background: #f6fafd;
-  border: 1px solid #e7ecf2;
-  padding: 6px 10px;
-  border-radius: 999px;
-}
-
-.clw-trust-item .iconify {
-  width: 13px;
-  height: 13px;
-  color: #00857f;
 }
 
 .cl-mobile-nav {
@@ -698,14 +705,6 @@ const onBack = useGoBack('/dashboard')
     padding-top: 26px;
   }
 
-  .clw-head h1 {
-    font-size: 28px;
-  }
-
-  .clw-lede {
-    font-size: 15.5px;
-  }
-
   .clw-aside-card {
     padding: 22px 18px;
   }
@@ -726,8 +725,7 @@ const onBack = useGoBack('/dashboard')
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hsw-back,
-  .clw-prog-strip span {
+  .hsw-back {
     transition: none;
   }
 }
