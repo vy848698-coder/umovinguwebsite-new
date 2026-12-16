@@ -8,13 +8,6 @@
           <img src="/op-icons/logo.png" alt="" class="hsw-brand-logo" />
           <span>umovingu</span><span class="hsw-brand-beta">BETA</span>
         </button>
-        <nav class="hsw-links" aria-label="Primary navigation">
-          <button type="button" @click="navigateTo('/dashboard')">Dashboard</button>
-          <button type="button" @click="navigateTo('/homescore')">HomeScore</button>
-          <button type="button" class="active" @click="navigateTo('/passport')">Passport</button>
-          <button type="button" @click="navigateTo('/marketplace')">Marketplace</button>
-          <button type="button" @click="navigateTo('/profile/learn')">Learn</button>
-        </nav>
         <div class="hsw-actions">
           <button class="hsw-back" type="button" @click="onBack">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -22,6 +15,8 @@
             </svg>
             Back
           </button>
+          <PassportNavButton />
+          <ProfileMenu />
         </div>
       </div>
     </header>
@@ -117,6 +112,8 @@
 import { ref } from 'vue'
 import PropertySearchInput from '~/components/property/PropertySearchInput.vue'
 import SiteFooter from '~/components/homescore/SiteFooter.vue'
+import PassportNavButton from '~/components/core/PassportNavButton.vue'
+import ProfileMenu from '~/components/core/ProfileMenu.vue'
 
 definePageMeta({
   middleware: 'auth',
