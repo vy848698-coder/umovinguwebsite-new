@@ -11,13 +11,6 @@
           <img src="/op-icons/logo.png" alt="" class="hsw-brand-logo" />
           <span>umovingu</span><span class="hsw-brand-beta">BETA</span>
         </button>
-        <nav class="hsw-links" aria-label="Primary navigation">
-          <button type="button" @click="navigateTo('/dashboard')">Dashboard</button>
-          <button type="button" @click="navigateTo('/homescore')">HomeScore</button>
-          <button type="button" class="active" @click="navigateTo('/passport')">Passport</button>
-          <button type="button" @click="navigateTo('/marketplace')">Marketplace</button>
-          <button type="button" @click="navigateTo('/profile/learn')">Learn</button>
-        </nav>
         <div class="hsw-actions">
           <button class="hsw-back" type="button" :aria-label="ppBack.label" @click="ppBack.go">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -26,6 +19,8 @@
             {{ ppBack.label }}
           </button>
           <button class="hsw-cta" type="button" :disabled="!passport" @click="openTenantShare">Share</button>
+          <PassportNavButton />
+          <ProfileMenu />
         </div>
       </div>
     </header>
@@ -2004,6 +1999,8 @@ import { usePassportClaim } from '~/composables/usePassportClaim'
 import PassportCard from '~/components/passport-view/PassportCard.vue'
 import LandlordPassportMapView from '~/components/passport-view/LandlordPassportMapView.vue'
 import SegmentedSwitch from '~/components/core/SegmentedSwitch.vue'
+import PassportNavButton from '~/components/core/PassportNavButton.vue'
+import ProfileMenu from '~/components/core/ProfileMenu.vue'
 import SiteFooter from '~/components/homescore/SiteFooter.vue'
 import SignaturePad from '~/components/ui/SignaturePad.vue'
 import { landlordSectionIconUrl } from '~/utils/landlordSectionIcons'

@@ -8,13 +8,6 @@
           <img src="/op-icons/logo.png" alt="" class="hsw-brand-logo" />
           <span>umovingu</span><span class="hsw-brand-beta">BETA</span>
         </button>
-        <nav class="hsw-links" aria-label="Primary navigation">
-          <button type="button" @click="navigateTo('/dashboard')">Dashboard</button>
-          <button type="button" @click="navigateTo('/homescore')">HomeScore</button>
-          <button type="button" class="active" @click="navigateTo('/passport')">Passport</button>
-          <button type="button" @click="navigateTo('/marketplace')">Marketplace</button>
-          <button type="button" @click="navigateTo('/profile/learn')">Learn</button>
-        </nav>
         <div class="hsw-actions">
           <button class="hsw-iconbtn" type="button" aria-label="Share" @click="openShareSheet">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -34,6 +27,8 @@
           <button v-if="data" class="hsw-ask" type="button" @click="askSeller">
             Ask the seller
           </button>
+          <PassportNavButton />
+          <ProfileMenu />
         </div>
       </div>
     </header>
@@ -744,6 +739,8 @@
 <script setup lang="ts">
 import OPIcon from '~/components/ui/OPIcon.vue'
 import SiteFooter from '~/components/homescore/SiteFooter.vue'
+import PassportNavButton from '~/components/core/PassportNavButton.vue'
+import ProfileMenu from '~/components/core/ProfileMenu.vue'
 import OnboardingTour from '~/components/ui/OnboardingTour.vue'
 import PassportCard from '~/components/passport-view/PassportCard.vue'
 
