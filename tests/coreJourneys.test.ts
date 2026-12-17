@@ -42,6 +42,20 @@ describe('useAuth - sign-up journey', () => {
     )
   })
 
+  it('register sends the verify-otp signupToken in the body (proof of email ownership)', async () => {
+    fetchMock.mockResolvedValueOnce({ message: 'ok' })
+    const { register } = useAuth()
+    await register({ email: 'a@b.com', password: 'hunter2', firstName: 'Ann', signupToken: 'fictional-signup-token' })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.test/auth/register',
+      expect.objectContaining({
+        headers: { 'X-Umu-App': 'website-new' },
+        body: { email: 'a@b.com', password: 'hunter2', firstName: 'Ann', signupToken: 'fictional-signup-token' },
+      }),
+    )
+  })
+
   it('verifyOtp identifies this app so the refresh cookie is scoped correctly', async () => {
     fetchMock.mockResolvedValueOnce({ token: 'jwt' })
     const { verifyOtp } = useAuth()

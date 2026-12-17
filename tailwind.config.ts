@@ -14,6 +14,7 @@ export default <Config>{
     extend: {
       colors: {
         'brand-aqua': '#00a19a',
+        'brand-aqua-text': '#00726c',
         'purple-main': '#7C3AED',
         'purple-light': 'var(--purple-main0)',
         'gray-dark': 'var(--gray-900)',

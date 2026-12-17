@@ -5,6 +5,13 @@ import { useAuth } from '~/composables/useAuth'
 import { useSession } from '~/composables/useSession'
 import { setSessionFlag } from '~/composables/useSessionFlag'
 import { toTitleCase } from '~/utils/form-helpres'
+import {
+  SIGNUP_PROOF_EXPIRED_RESET_MESSAGE,
+  clearSignupToken,
+  isSignupProofError,
+  readSignupToken,
+  withSignupToken,
+} from '~/utils/signupToken'
 
 interface Address {
   id: number
@@ -17,6 +24,7 @@ export const useCreateAccountData = () => {
   const config = useRuntimeConfig()
   const { register } = useAuth()
   const { email, pendingSignup } = useSession()
+  const proofExpiredMessage = ref('')
 
   // Pre-split fullName from signup into firstName / lastName
   const splitName = (fullName: string) => {
@@ -148,6 +156,7 @@ export const useCreateAccountData = () => {
     }
 
     isLoading.value = true
+    proofExpiredMessage.value = ''
     try {
       const response = await register({
         email: email.value,
@@ -158,7 +167,10 @@ export const useCreateAccountData = () => {
         postcode: form.postcode,
         gender: form.gender,
         password: form.password,
+        // Stored by the verification step (see utils/signupToken.ts).
+        ...withSignupToken(readSignupToken()),
       })
+      clearSignupToken()
 
       if (response.token) {
         setToken(response.token)
@@ -170,7 +182,14 @@ export const useCreateAccountData = () => {
     } catch (err) {
       console.error('Registration failed:', err?.data?.message || err?.message)
 
-      alert(err?.data?.message || 'Registration failed')
+      if (isSignupProofError(err)) {
+        // Shown inline with a link to Forgot password (see the page).
+        // The stored proof is spent or expired - drop it.
+        clearSignupToken()
+        proofExpiredMessage.value = SIGNUP_PROOF_EXPIRED_RESET_MESSAGE
+      } else {
+        alert(err?.data?.message || 'Registration failed')
+      }
     } finally {
       isLoading.value = false
     }
@@ -179,6 +198,9 @@ export const useCreateAccountData = () => {
   return {
     // Form
     form,
+
+    // Set when register refuses the verify-otp proof (see utils/signupToken.ts)
+    proofExpiredMessage,
 
     // UI state
     isLoading,

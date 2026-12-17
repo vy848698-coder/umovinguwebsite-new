@@ -1,6 +1,14 @@
 ﻿import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useAuth } from '~/composables/useAuth'
 import { useSession } from '~/composables/useSession'
+import {
+  SIGNUP_PROOF_EXPIRED_MESSAGE,
+  clearSignupToken,
+  isSignupProofError,
+  signupTokenFrom,
+  storeSignupToken,
+  withSignupToken,
+} from '~/utils/signupToken'
 import { setSessionFlag } from '~/composables/useSessionFlag'
 
 // The sign-up form's saved fields (never the password), so "Edit email" can
@@ -88,12 +96,17 @@ export const useVerificationCode = () => {
 
     isLoading.value = true
     error.value = ''
+    // Only a register failure may mean "proof expired" - verify-otp also
+    // answers 401 for a wrong code.
+    let registering = false
 
     try {
-      await verifyOtp(resolvedEmail, verificationCode.value)
+      const verifyRes = await verifyOtp(resolvedEmail, verificationCode.value)
+      const signupToken = signupTokenFrom(verifyRes)
 
       if (pendingSignup.value) {
         const { firstName, lastName, phone, postcode, password } = pendingSignup.value
+        registering = true
         const regRes: any = await register({
           email: resolvedEmail,
           firstName,
@@ -101,7 +114,9 @@ export const useVerificationCode = () => {
           ...(phone ? { phone } : {}),
           ...(postcode ? { postcode } : {}),
           password,
+          ...withSignupToken(signupToken),
         })
+        clearSignupToken()
         setToken(regRes.token)
         setSessionFlag()
         sessionStorage.removeItem('umu-pending-email')
@@ -109,10 +124,15 @@ export const useVerificationCode = () => {
         pendingSignup.value = null
         await navigateTo('/onboarding/preferences?new=true')
       } else {
+        // Carried to create-account, which calls register.
+        storeSignupToken(signupToken)
         await navigateTo('/onboarding/create-account')
       }
     } catch (err: any) {
-      error.value = parseApiError(err)
+      error.value =
+        registering && isSignupProofError(err)
+          ? SIGNUP_PROOF_EXPIRED_MESSAGE
+          : parseApiError(err)
       verificationCode.value = ''
     } finally {
       isLoading.value = false
